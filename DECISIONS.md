@@ -13,3 +13,11 @@ These are starting values, not measured cutoffs. I'll check each one against a s
 - Dedup hashes normalized text, not raw text, so whitespace and encoding variants count as duplicates.
 - The kept row is the lowest `doc_id`, so reruns keep the same copy.
 - Null text is dropped before dedup, since nulls would collapse into one row.
+
+
+## Near-dedup parameters
+
+- 128 permutations: the mean estimation error at 64 is about 0.025, and gains beyond 128 are small.
+- 16 bands of 8 rows: the candidate threshold is about 0.71, with about 95% recall at 0.8 similarity.
+- Verification threshold 0.8 on the MinHash estimate: LSH only proposes candidates, and this decides which are removed.
+- Tradeoff noted: 32 bands of 4 rows would catch more pairs at the cost of more candidates to verify. Revisit if recall on a labeled sample is too low.
