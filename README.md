@@ -66,15 +66,47 @@ Spark starts once per test session through a shared fixture in `tests/conftest.p
 - **Only tested on a 10,000-article sample.** Performance and behavior at full scale are unmeasured.
 - **Dependency versions are only partly recorded.** The manifest captures the package and PySpark versions, but not the Java version or the full lockfile state.
 
-## Roadmap
 
-1. Silver layer: text normalization, language tagging, and quality filters with per-filter counts
-2. Exact deduplication on `content_hash`
-3. Near-duplicate removal with MinHash and LSH
-4. Iceberg output with snapshot-based time travel
-5. Quality gates that fail the run on threshold breaches
-6. Evaluation contamination check against a held-out set
+## Silver layer
 
+The Silver layer cleans the Bronze output and removes low-quality and duplicate documents. Run it after Bronze:
+
+```bash
+uv run python -m open_text_corpus_pipeline.silver.run_silver
+```
+
+Stages, in order:
+
+1. **Normalize:** Unicode NFC, line endings, and whitespace.
+2. **Length filter:** keeps documents between 200 and 100,000 characters.
+3. **Symbol-ratio filter:** keeps documents where at most 30% of characters are symbols.
+4. **Repeated-trigram filter:** removes documents where more than 20% of word trigrams repeat.
+5. **Exact dedup:** keeps one document per normalized-text hash.
+6. **Near-dedup:** MinHash (128 permutations) with LSH banding (16 bands of 8 rows), removing documents that match a kept document at 0.8 estimated similarity or higher.
+
+On the 10,000-article Wikipedia sample, the run gave these counts:
+
+| Stage | Documents remaining |
+|---|---|
+| Bronze input | 10,000 |
+| After length | 9,816 |
+| After symbol ratio | 9,816 |
+| After trigrams | 9,540 |
+| After exact dedup | 9,540 |
+| Final, after near-dedup | 9,517 |
+
+The run writes `data/silver/wikipedia/` and a manifest in `data/manifests/` with these counts.
+
+**Known issue:** the repeated-trigram filter removes many lists, tables, and season pages on Wikipedia. Its threshold was not tuned for encyclopedia text, and its real test is web data. See `DECISIONS.md`.
+
+## Future work
+
+- Iceberg output with snapshot-based time travel
+- Distributed near-dedup. The current candidate step runs on the driver, which won't scale to a full corpus.
+- Quality gates that fail the run when a stage removes too many documents
+- Evaluating filter precision on a hand-labeled sample
+- Running on Common Crawl data, where the symbol-ratio and trigram filters have more to catch
+- Stripping wiki table and list markup before the trigram filter runs
 ## License
 
 Code is licensed under the MIT License. See [LICENSE](LICENSE). The Wikipedia data is licensed separately under CC BY-SA 4.0, as noted above.
