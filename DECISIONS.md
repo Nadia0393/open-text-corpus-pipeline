@@ -21,3 +21,7 @@ These are starting values, not measured cutoffs. I'll check each one against a s
 - 16 bands of 8 rows: the candidate threshold is about 0.71, with about 95% recall at 0.8 similarity.
 - Verification threshold 0.8 on the MinHash estimate: LSH only proposes candidates, and this decides which are removed.
 - Tradeoff noted: 32 bands of 4 rows would catch more pairs at the cost of more candidates to verify. Revisit if recall on a labeled sample is too low.
+
+##Findings
+
+The repeated-phrase filter removes many lists and tables on Wikipedia, so it's too strict for encyclopedia text. It's meant to catch spam, which Wikipedia barely has. Revisit it on web data.
