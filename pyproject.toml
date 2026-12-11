@@ -25,6 +25,7 @@ dev = [
 ]
 
 [tool.ruff]
+   exclude = ["experiments"]
    line-length = 100
    target-version = "py311"
 
